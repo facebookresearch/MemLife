@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MemLife: Curating and Reasoning over Long-Term Egocentric Video Memories</title>
+  <meta name="description" content="MemLife is a training-free memory system that writes time- and entity-anchored, first-person episodes from egocentric video and reads them with an agentic reader. MemOpt trains only the memory writer to produce faithful, informative, and retrievable memories.">
+  <meta property="og:title" content="MemLife: Curating and Reasoning over Long-Term Egocentric Video Memories">
+  <meta property="og:description" content="A memory system for long-term egocentric video QA, and a reinforcement learning framework that learns what to write into memory.">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="static/css/style.css">
+</head>
+<body>
+
+<nav class="nav" aria-label="Sections">
+  <div class="container">
+    <a class="nav-brand" href="#top"><span class="sc">MemLife</span></a>
+    <div class="nav-links">
+      <a href="#overview">Overview</a>
+      <a href="#method">Method</a>
+      <a href="#examples">Examples</a>
+      <a href="#results">Results</a>
+      <a href="#analysis">Analysis</a>
+      <a href="#bibtex">BibTeX</a>
+    </div>
+  </div>
+</nav>
+
+<header class="hero" id="top">
+  <div class="container">
+    <h1><span class="name">MemLife</span>: Curating and Reasoning over Long-Term Egocentric Video Memories</h1>
+
+    <div class="authors">
+      <span class="author"><a href="https://gzxiong.github.io/">Guangzhi Xiong</a><sup>1,2,†,*</sup></span>
+      <span class="author"><a href="https://openreview.net/profile?id=~Xinyuan_Zhang2">Xinyuan Zhang</a><sup>1,†</sup></span>
+      <span class="author"><a href="https://openreview.net/profile?id=~Xiao_Yang17">Xiao Yang</a><sup>1</sup></span>
+      <span class="author"><a href="https://bikestra.github.io/">Hyokun Yun</a><sup>1</sup></span>
+      <span class="author"><a href="https://matthewkkai.github.io/">Kai Zhang</a><sup>1</sup></span>
+      <span class="author"><a href="https://openreview.net/profile?id=~Shiun-Zu_Kuo1">Shiun-Zu Kuo</a><sup>1</sup></span>
+      <span class="author"><a href="https://hyeonjeongha.github.io/">Hyeonjeong Ha</a><sup>1,3,*</sup></span>
+      <span class="author"><a href="https://ai.meta.com/people/398948759518665/xilun-chen/">Xilun Chen</a><sup>1</sup></span>
+      <span class="author"><a href="https://www.kaisun.org/">Kai Sun</a><sup>1</sup></span>
+      <span class="author"><a href="https://openreview.net/profile?id=~Lucas_Liang1">Lucas Liang</a><sup>1</sup></span>
+      <span class="author"><a href="https://openreview.net/profile?id=~Guangqiang_Dong1">Guangqiang Dong</a><sup>1</sup></span>
+      <span class="author"><a href="https://openreview.net/profile?id=~Ejaz_Ahmed1">Ejaz Ahmed</a><sup>1</sup></span>
+      <span class="author"><a href="https://openreview.net/profile?id=~Ahmed_A_Aly1">Ahmed A Aly</a><sup>1</sup></span>
+      <span class="author"><a href="https://openreview.net/profile?id=~Anuj_Kumar3">Anuj Kumar</a><sup>1</sup></span>
+      <span class="author"><a href="https://raffayhamid.com/">Raffay Hamid</a><sup>1</sup></span>
+      <span class="author"><a href="https://www.cs.virginia.edu/~az9eg/website/home.html">Aidong Zhang</a><sup>2,†</sup></span>
+      <span class="author"><a href="https://www.lunadong.com/">Xin Luna Dong</a><sup>1,†</sup></span>
+    </div>
+    <div class="affiliations">
+      <span><sup>1</sup>Meta Reality Labs</span>
+      <span><sup>2</sup>University of Virginia</span>
+      <span><sup>3</sup>University of Illinois Urbana-Champaign</span>
+    </div>
+    <div class="notes"><span><sup>*</sup>Work done at Meta</span><span><sup>†</sup>Corresponding authors</span></div>
+
+    <div class="links">
+      <a class="btn" href="https://arxiv.org/abs/2609.40195" target="_blank" rel="noopener">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2h8l6 6v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zm7 1.5V9h5.5L13 3.5zM8 13h8v1.6H8V13zm0 3.4h8V18H8v-1.6z"/></svg>
+        <span>Paper</span>
+      </a>
+      <a class="btn" href="https://arxiv.org/pdf/2609.40195" target="_blank" rel="noopener">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 3v10.17l3.59-3.58L18 11l-6 6-6-6 1.41-1.41L11 13.17V3h2zM5 19h14v2H5v-2z"/></svg>
+        <span>PDF</span>
+      </a>
+      <a class="btn" href="https://github.com/facebookresearch/MemLife" target="_blank" rel="noopener">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.11.79-.25.79-.56v-1.96c-3.2.7-3.87-1.54-3.87-1.54-.52-1.33-1.28-1.68-1.28-1.68-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.68 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.83 1.19 3.09 0 4.41-2.69 5.38-5.25 5.67.41.36.78 1.06.78 2.14v3.17c0 .31.21.68.8.56C20.21 21.38 23.5 17.08 23.5 12 23.5 5.65 18.35.5 12 .5z"/></svg>
+        <span>Code</span>
+      </a>
+      <a class="btn" href="#bibtex">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.2 6C4.9 6 3 7.9 3 10.2V18h7v-7H6.1c0-1.4 1.1-2.5 2.5-2.5H10V6H7.2zm9 0C13.9 6 12 7.9 12 10.2V18h7v-7h-3.9c0-1.4 1.1-2.5 2.5-2.5H19V6h-2.8z"/></svg>
+        <span>BibTeX</span>
+      </a>
+    </div>
+  </div>
+</header>
+
+<main>
+  <div class="container teaser" id="overview">
+    <figure class="figure">
+      <img src="static/images/teaser.png" width="2200" height="547" alt="Left: two failure modes of long-term video memory systems, where relevant evidence is omitted during memory writing or missed during retrieval. Right: accuracy on SuperMemory-VQA and EgoLifeQA for EgoRAG, TaskMem, MemLife, and MemLife plus MemOpt.">
+      <figcaption>Failure modes of long-term video memory systems. Dotted objects denote lost information. Systems fail when relevant evidence is omitted during memory writing or missed during retrieval. On the right, <span class="sc">MemLife</span> and <span class="sc">MemLife</span> + <span class="sc">MemOpt</span> outperform the strongest training-free (EgoRAG) and trained (TaskMem) baselines.</figcaption>
+    </figure>
+
+    <div class="tldr">
+      <span class="eyebrow">Overview</span>
+      <p class="hook">Could an AI assistant that records your life answer any question about your past?</p>
+      <p class="lead">Re-watching months of egocentric video for every question does not scale, so <span class="sc">MemLife</span> answers from compact, first-person text memories that an agentic reader searches. With no training and no video at question time, it already beats systems that revisit raw videos or train their components, suggesting that what gets written into memory is a strong lever. <span class="sc">MemOpt</span> then trains only the memory writer, and its gains carry over to other readers and memory systems.</p>
+      <ul class="highlights">
+        <li><span class="sc">MemLife</span> improves over the strongest training-free baseline by <b>4.6–12.0%</b> on four long-horizon benchmarks.</li>
+        <li><span class="sc">MemOpt</span> adds <b>2.7–5.0%</b> by training only the memory writer.</li>
+        <li>Together, they outperform the strongest prior system, including trained ones, by <b>8.4–17.0%</b>.</li>
+        <li>The memory store of <span class="sc">MemLife</span> is up to <b>31×</b> smaller than those of the compared systems.</li>
+      </ul>
+    </div>
+  </div>
+
+  <section class="container" id="method">
+    <div class="prose">
+      <span class="eyebrow">Method</span>
+      <h2>Where answer-relevant information gets lost</h2>
+      <p>Answer-relevant evidence can be lost at two points, when the video is written into memory and when the reader searches a long, crowded history for it. If the reader sees only the written memory, the information lost about the answer splits exactly into these two gaps.</p>
+      <div class="eq" role="img" aria-label="Total information loss equals memory writing loss plus memory recall loss.">
+        <div class="eq-row">
+        <div class="eq-term"><span class="math"><span class="up">H</span>(A | Q, C<sub>Q</sub>) − <span class="up">H</span>(A | Q, 𝒱)</span><span class="eq-label">total information loss</span></div>
+        <div class="eq-op">=</div>
+        <div class="eq-term writing"><span class="math"><span class="up">I</span>(A ; 𝒱 | Q, ℳ)</span><span class="eq-label">memory writing loss</span></div>
+        <div class="eq-op">+</div>
+        <div class="eq-term recall"><span class="math"><span class="up">I</span>(A ; ℳ | Q, C<sub>Q</sub>)</span><span class="eq-label">memory recall loss</span></div>
+        </div>
+        <p class="eq-legend">𝒱: video history · ℳ: written memory · C<sub>Q</sub>: context retrieved for question Q</p>
+      </div>
+      <p><span class="sc">MemLife</span> addresses both gaps by design, and <span class="sc">MemOpt</span> trains the writer against them, with an additional faithfulness check against the source video.</p>
+    </div>
+
+    <figure class="figure">
+      <img src="static/images/overview.png" width="2200" height="899" alt="Overview. Top: MemLife writes each video segment into an episodic memory entry with multimodal fusion, entity grounding, and first-person narration, then an agentic reader answers questions with Rewrite, SearchMemory, FetchMemory, FetchVideo, and Answer actions, time anchoring, and chronological ordering. Bottom: MemOpt trains the writer with faithfulness, informativeness, and retrievability rewards.">
+      <figcaption>Overview of <span class="sc">MemLife</span>'s episodic writer and time-indexed agentic reader, together with <span class="sc">MemOpt</span>'s decomposed writer supervision. Direct source-video access is optional for the reader.</figcaption>
+    </figure>
+
+    <div class="prose">
+      <h3><span class="sc">MemLife</span>: write once, read agentically</h3>
+      <p><span class="sc">MemLife</span> separates question-independent memory writing from question-dependent memory reading. It needs no training.</p>
+      <div class="grid-2">
+        <div class="card">
+          <span class="tag">Offline writer</span>
+          <ul>
+            <li><strong>Multimodal fusion.</strong> Jointly interprets the frames and transcript, so evidence from both modalities is kept in one entry.</li>
+            <li><strong>Entity grounding.</strong> Aligns speech with the scene and uses spoken names to refer to the people and objects in view.</li>
+            <li><strong>First-person narration.</strong> Writes as the wearer, matching how users ask about their own lives, such as “Where did I put my passport?”</li>
+          </ul>
+          <p style="margin-top:10px">Each segment is written independently with its timestamp, so computation and storage stay linear in the recorded history.</p>
+        </div>
+        <div class="card">
+          <span class="tag">Online agentic reader</span>
+          <ul>
+            <li><span class="tool">Rewrite</span> turns the question into a targeted query, a time interval, or both.</li>
+            <li><span class="tool">SearchMemory</span> runs similarity search over entries within an interval.</li>
+            <li><span class="tool">FetchMemory</span> reads every entry within an interval.</li>
+            <li><span class="tool">FetchVideo</span> samples raw frames when visual details are needed, in <span class="sc">MemLife</span>-V only.</li>
+            <li><span class="tool">Answer</span> reasons over the retrieved episodes, presented in chronological order.</li>
+          </ul>
+        </div>
+      </div>
+
+      <h3><span class="sc">MemOpt</span>: learning what to write</h3>
+      <p><span class="sc">MemOpt</span> applies reinforcement learning only to the memory writer and keeps the reader fixed. Instead of rewarding final-answer accuracy, which also reflects the reader's reasoning, its FIRM reward measures the quality of each memory entry along three dimensions.</p>
+      <div class="grid-3">
+        <div class="card">
+          <span class="tag">Faithful</span>
+          <p>Is every claim supported by the source segment? A frozen copy of the model rechecks the memory against the frames and transcript, giving token-level feedback that localizes unsupported spans.</p>
+        </div>
+        <div class="card">
+          <span class="tag">Informative</span>
+          <p>Does the memory keep the evidence its segment provides? A frozen judge scores whether the memory entails a source-grounded key fact. Questions and answers are used only for this reward and are never shown to the writer.</p>
+        </div>
+        <div class="card">
+          <span class="tag">Retrievable</span>
+          <p>Can the memory be found when needed? Cached search actions of the reader are replayed to check whether the candidate is returned, without rerunning the reader.</p>
+        </div>
+      </div>
+      <p style="margin-top:18px">The three rewards are combined multiplicatively, so a token earns credit only if it is faithful and its memory is both informative and retrievable. The writer is optimized with group-relative policy optimization over sampled candidates.</p>
+    </div>
+  </section>
+
+  <section class="container" id="examples">
+    <div class="prose">
+      <span class="eyebrow">Examples</span>
+      <h2>What <span class="sc">MemOpt</span> changes in memory</h2>
+      <p>Entries written for the same segments before and after <span class="sc">MemOpt</span>. In the first example, the untrained writer mistakes lentils for corn, while <span class="sc">MemOpt</span> corrects the object without losing the surrounding action. In the second, the original memory uses a vague pronoun and omits the relevant food, whereas <span class="sc">MemOpt</span> identifies the person and records the baked chicken needed to answer the question.</p>
+    </div>
+    <div class="examples">
+      <article class="example">
+        <div class="frames">
+          <img src="static/images/case_1/f0_t0420.00s.jpg" alt="Kitchen frame 1" loading="lazy">
+          <img src="static/images/case_1/f3_t0432.83s.jpg" alt="Kitchen frame 2" loading="lazy">
+          <img src="static/images/case_1/f6_t0445.70s.jpg" alt="Kitchen frame 3" loading="lazy">
+        </div>
+        <div class="example-body">
+          <div class="qa">
+            <p><b>Q:</b> <i>[...] Did I add the milk before or after the eggs when making the batter?</i></p>
+            <p><b>A:</b> <i>You did not add milk or eggs to the batter; you only added lentils, salt, and spices.</i></p>
+          </div>
+          <div class="entry"><span class="who"><span class="sc">MemLife</span></span>I am in a kitchen [...] transfer <mark class="err">yellow corn kernels</mark> from a small food processor bowl [...] move toward the sink area [...]</div>
+          <div class="entry opt"><span class="who"><span class="sc">MemLife</span> + <span class="sc">MemOpt</span></span>I am in a kitchen [...] yellowish-orange granular material, which appears to be <mark class="fix">cooked lentils</mark> [...] to the sink area [...]</div>
+        </div>
+      </article>
+      <article class="example">
+        <div class="frames">
+          <img src="static/images/case_2/f0_t0600.00s.jpg" alt="Dinner frame 1" loading="lazy">
+          <img src="static/images/case_2/f1_t0604.27s.jpg" alt="Dinner frame 2" loading="lazy">
+          <img src="static/images/case_2/f6_t0625.70s.jpg" alt="Dinner frame 3" loading="lazy">
+        </div>
+        <div class="example-body">
+          <div class="qa">
+            <p><b>Q:</b> <i>[...] Did I set a reminder for a backup dinner plan?</i></p>
+            <p><b>A:</b> <i>No [...] However, you did mention earlier that you have baked chicken available.</i></p>
+          </div>
+          <div class="entry"><span class="who"><span class="sc">MemLife</span></span>[...] preparing food [...] <mark class="err">they</mark> respond to my question about being hungry by saying they can wait for the food [...]</div>
+          <div class="entry opt"><span class="who"><span class="sc">MemLife</span> + <span class="sc">MemOpt</span></span>[...] I am preparing a meal, specifically baked chicken, and offering it to <mark class="fix">B</mark>, who indicates they are not hungry and can wait.</div>
+        </div>
+      </article>
+    </div>
+    <p class="legend-inline prose"><mark class="err">Red</mark> marks errors and <mark class="fix">yellow</mark> marks corrected content.</p>
+  </section>
+
+  <section class="container" id="results">
+    <div class="prose">
+      <span class="eyebrow">Results</span>
+      <h2>Main results</h2>
+      <p>We compare against six training-free memory systems and four systems with trained memory components on four long-horizon benchmarks. Replaceable model components use Qwen3.5-9B, and trained baselines use their released checkpoints.</p>
+    </div>
+    <div class="table-block">
+      <div class="table-toolbar">
+        <div class="segmented" role="group" aria-label="Metric" data-metric-toggle="main-results">
+          <button type="button" data-metric="acc" aria-pressed="true">Accuracy</button>
+          <button type="button" data-metric="rec" aria-pressed="false">Recall</button>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table class="results" id="main-results" data-metric="acc">
+          <thead>
+            <tr>
+              <th class="left" scope="col">Method</th>
+              <th scope="col">SuperMemory-VQA</th>
+              <th scope="col">EgoLifeQA</th>
+              <th scope="col">SuperMemory-LVQA</th>
+              <th scope="col">EgoLife-EQA</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr class="group"><th colspan="5" scope="colgroup">Reference</th></tr>
+            <tr><th scope="row">Oracle Context</th><td><span class="acc">67.58</span><span class="rec">100.00</span></td><td><span class="acc">66.20</span><span class="rec">100.00</span></td><td><span class="acc">67.58</span><span class="rec">100.00</span></td><td><span class="acc">61.00</span><span class="rec">100.00</span></td></tr>
+            <tr class="group"><th colspan="5" scope="colgroup">Without memory-writer training</th></tr>
+            <tr><th scope="row">Video ReCap</th><td><span class="acc">36.28</span><span class="rec">54.01</span></td><td><span class="acc">35.20</span><span class="rec">27.40</span></td><td><span class="acc">39.17</span><span class="rec">16.79</span></td><td><span class="acc">38.00</span><span class="rec">27.00</span></td></tr>
+            <tr><th scope="row">EgoRAG</th><td><span class="acc">49.28</span><span class="rec">66.79</span></td><td><span class="acc">48.20</span><span class="rec">29.60</span></td><td><span class="acc">47.51</span><span class="rec second">47.90</span></td><td><span class="acc">38.00</span><span class="rec">13.00</span></td></tr>
+            <tr><th scope="row">Video-RAG</th><td><span class="acc">43.98</span><span class="rec">59.54</span></td><td><span class="acc">38.80</span><span class="rec">20.80</span></td><td><span class="acc">49.28</span><span class="rec">35.31</span></td><td><span class="acc">28.00</span><span class="rec">6.00</span></td></tr>
+            <tr><th scope="row">VideoARM</th><td><span class="acc">39.33</span><span class="rec">70.23</span></td><td><span class="acc">36.00</span><span class="rec">45.60</span></td><td><span class="acc">40.93</span><span class="rec">9.35</span></td><td><span class="acc">40.00</span><span class="rec best">58.00</span></td></tr>
+            <tr><th scope="row">EGAgent</th><td><span class="acc">43.66</span><span class="rec">48.09</span></td><td><span class="acc">34.00</span><span class="rec">21.80</span></td><td><span class="acc">41.73</span><span class="rec">26.53</span></td><td><span class="acc">26.00</span><span class="rec">16.00</span></td></tr>
+            <tr><th scope="row">WorldMM</th><td><span class="acc">42.05</span><span class="rec">74.62</span></td><td><span class="acc">42.20</span><span class="rec">43.80</span></td><td><span class="acc">45.91</span><span class="rec">24.05</span></td><td><span class="acc">27.00</span><span class="rec">35.00</span></td></tr>
+            <tr class="ours"><th scope="row"><span class="sc">MemLife</span></th><td><span class="acc second">56.50</span><span class="rec second">80.53</span></td><td><span class="acc second">52.80</span><span class="rec second">48.40</span></td><td><span class="acc second">56.18</span><span class="rec">46.18</span></td><td><span class="acc best">52.00</span><span class="rec">44.00</span></td></tr>
+            <tr class="ours"><th scope="row"><span class="sc">MemLife</span>-V</th><td><span class="acc best">57.78</span><span class="rec best">84.35</span></td><td><span class="acc best">53.20</span><span class="rec best">50.20</span></td><td><span class="acc best">57.95</span><span class="rec best">48.47</span></td><td><span class="acc second">50.00</span><span class="rec second">45.00</span></td></tr>
+            <tr class="group"><th colspan="5" scope="colgroup">With memory-writer training</th></tr>
+            <tr><th scope="row">EgoButler</th><td><span class="acc">36.92</span><span class="rec">49.05</span></td><td><span class="acc">44.00</span><span class="rec">25.00</span></td><td><span class="acc">38.68</span><span class="rec">36.64</span></td><td><span class="acc">34.00</span><span class="rec">18.00</span></td></tr>
+            <tr><th scope="row">VST</th><td><span class="acc">37.56</span><span class="rec">56.87</span></td><td><span class="acc">33.60</span><span class="rec">3.40</span></td><td><span class="acc">31.94</span><span class="rec">0.00</span></td><td><span class="acc">36.00</span><span class="rec">5.00</span></td></tr>
+            <tr><th scope="row">TaskMem</th><td><span class="acc">50.88</span><span class="rec">65.08</span></td><td><span class="acc">46.20</span><span class="rec">40.20</span></td><td><span class="acc">47.83</span><span class="rec">29.96</span></td><td><span class="acc">35.00</span><span class="rec">22.00</span></td></tr>
+            <tr><th scope="row">M3-Agent</th><td><span class="acc">43.18</span><span class="rec">31.87</span></td><td><span class="acc">30.40</span><span class="rec">7.80</span></td><td><span class="acc">43.02</span><span class="rec">10.50</span></td><td><span class="acc">34.00</span><span class="rec">4.00</span></td></tr>
+            <tr class="ours"><th scope="row"><span class="sc">MemLife</span> + <span class="sc">MemOpt</span></th><td><span class="acc second">60.35</span><span class="rec second">81.49</span></td><td><span class="acc second">56.60</span><span class="rec second">50.60</span></td><td><span class="acc second">58.91</span><span class="rec second">43.13</span></td><td><span class="acc best">57.00</span><span class="rec second">41.00</span></td></tr>
+            <tr class="ours"><th scope="row"><span class="sc">MemLife</span>-V + <span class="sc">MemOpt</span></th><td><span class="acc best">60.83</span><span class="rec best">83.78</span></td><td><span class="acc best">57.60</span><span class="rec best">53.00</span></td><td><span class="acc best">61.96</span><span class="rec best">49.62</span></td><td><span class="acc best">57.00</span><span class="rec best">43.00</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="table-caption">Accuracy and retrieval recall (%). Oracle Context bypasses retrieval by supplying all annotated source-video evidence directly to the reader. <span class="sc">MemLife</span>-V permits source-video access. Bold and underlined values mark the best and second-best results within each group.</p>
+    </div>
+    <div class="prose" style="margin-top:18px">
+      <p>Without any training, <span class="sc">MemLife</span> achieves higher accuracy than every baseline, including systems that build graphs, revisit raw videos, or train their components. Trained only on SuperMemory-VQA, <span class="sc">MemOpt</span> further improves <span class="sc">MemLife</span> on all four benchmarks, transferring across video distributions, question types, and memory scales.</p>
+    </div>
+  </section>
+
+  <section class="container" id="analysis">
+    <div class="prose">
+      <span class="eyebrow">Analysis</span>
+      <h2>Why it works and how far it transfers</h2>
+
+      <h3>Better memory, not only better retrieval</h3>
+      <p>Recall measures whether evidence is retrieved, while oracle accuracy hands the reader the evidence-aligned entries directly and thus measures how useful the stored content is. Compared with EgoRAG, <span class="sc">MemLife</span> improves recall in every EgoLifeQA category and raises oracle accuracy overall and in most categories. <span class="sc">MemOpt</span> brings category-dependent gains, improving retrieval for some question types and the usefulness of stored content for others.</p>
+    </div>
+    <figure class="figure">
+      <img src="static/images/memory_quality_egolife.png" width="2001" height="683" alt="Radar charts of retrieval recall, accuracy, and oracle accuracy across EgoLifeQA question categories for EgoRAG, MemLife, and MemLife plus MemOpt.">
+      <figcaption>Memory quality across EgoLifeQA question categories. Oracle accuracy is measured by providing memory entries aligned with annotated evidence directly to the reader.</figcaption>
+    </figure>
+
+    <div class="prose">
+      <h3><span class="sc">MemOpt</span> transfers across backbones and memory systems</h3>
+      <p><span class="sc">MemOpt</span> improves every writer–reader pairing on both benchmarks. The stronger reader raises absolute accuracy, and the best results combine it with an optimized writer, so reader scaling and writer optimization are complementary.</p>
+    </div>
+    <div class="table-block prose">
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th class="left" rowspan="2" scope="col">Writer</th><th class="left" rowspan="2" scope="col">Training</th><th colspan="2" scope="colgroup">Qwen3.5-9B reader</th><th colspan="2" scope="colgroup">Qwen3.6-27B reader</th></tr>
+            <tr class="sub"><th scope="col">SuperMemory-VQA</th><th scope="col">EgoLifeQA</th><th scope="col">SuperMemory-VQA</th><th scope="col">EgoLifeQA</th></tr>
+          </thead>
+          <tbody>
+            <tr><th rowspan="2">Qwen3.5-9B</th><td class="left">Zero-shot</td><td>56.50</td><td>52.80</td><td>66.93</td><td>59.60</td></tr>
+            <tr class="ours"><td class="left"><span class="sc">MemOpt</span></td><td class="best">60.35</td><td class="best">56.60</td><td class="best">67.90</td><td class="best">60.20</td></tr>
+            <tr><th rowspan="2">Qwen3.6-27B</th><td class="left">Zero-shot</td><td>57.14</td><td>55.20</td><td>66.77</td><td>59.80</td></tr>
+            <tr class="ours"><td class="left"><span class="sc">MemOpt</span></td><td class="best">60.67</td><td class="best">56.60</td><td class="best">68.06</td><td class="best">60.60</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="table-caption">Answer accuracy (%) across writer and reader backbones.</p>
+    </div>
+    <div class="prose" style="margin-top:22px">
+      <p><span class="sc">MemOpt</span> also transfers to another memory system. Training the EgoRAG writer improves the native EgoRAG pipeline on both benchmarks, reading the optimized EgoRAG memories with the <span class="sc">MemLife</span> reader brings further gains, and the trained <span class="sc">MemLife</span> writer performs best.</p>
+    </div>
+    <figure class="figure narrow">
+      <img src="static/images/writer_generalizability.png" width="1600" height="803" alt="Accuracy of EgoRAG and MemLife writers, with and without MemOpt training, read by the EgoRAG reader or the MemLife reader.">
+      <figcaption>Generalizability of <span class="sc">MemOpt</span> writer training across memory systems.</figcaption>
+    </figure>
+
+    <div class="prose">
+      <h3><span class="sc">MemLife</span> holds across backbone families</h3>
+      <p>With all replaceable model components switched to the open-weight Gemma4-31B or the proprietary Gemini3.5-Flash, <span class="sc">MemLife</span> outperforms EgoRAG, the strongest training-free baseline, and EGAgent, which shares the most designs with <span class="sc">MemLife</span>, on both benchmarks with every backbone.</p>
+    </div>
+    <div class="table-block prose">
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th class="left" scope="col">Backbone</th><th class="left" scope="col">Method</th><th scope="col">SuperMemory-VQA</th><th scope="col">EgoLifeQA</th></tr>
+          </thead>
+          <tbody>
+            <tr><th rowspan="3">Qwen3.5-9B</th><td class="left">EgoRAG</td><td>49.28</td><td>48.20</td></tr>
+            <tr><td class="left">EGAgent</td><td>43.66</td><td>34.00</td></tr>
+            <tr class="ours"><td class="left"><span class="sc">MemLife</span></td><td class="best">56.50</td><td class="best">52.80</td></tr>
+            <tr><th rowspan="3">Gemma4-31B</th><td class="left">EgoRAG</td><td>49.44</td><td>51.40</td></tr>
+            <tr><td class="left">EGAgent</td><td>53.61</td><td>44.60</td></tr>
+            <tr class="ours"><td class="left"><span class="sc">MemLife</span></td><td class="best">67.90</td><td class="best">67.40</td></tr>
+            <tr><th rowspan="3">Gemini3.5-Flash</th><td class="left">EgoRAG</td><td>52.65</td><td>55.80</td></tr>
+            <tr><td class="left">EGAgent</td><td>61.64</td><td>46.80</td></tr>
+            <tr class="ours"><td class="left"><span class="sc">MemLife</span></td><td class="best">68.38</td><td class="best">69.20</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="table-caption">Answer accuracy (%) with backbones from different model families. Within each backbone, every replaceable model component of every system uses that backbone.</p>
+    </div>
+
+    <div class="prose">
+      <h3>Robust to question phrasing</h3>
+      <p>Retrievability is optimized with first-person training questions, so we rewrite the test questions into a third-person form and a neutral form without personal references. <span class="sc">MemOpt</span> improves <span class="sc">MemLife</span> under both rewrites on both benchmarks, and the advantage of <span class="sc">MemLife</span> over EgoRAG does not shrink. The gains of <span class="sc">MemOpt</span> are largest on the original first-person questions, which match its training questions as well as the way users naturally ask about their own experiences.</p>
+    </div>
+    <div class="table-block prose">
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th class="left" rowspan="2" scope="col">Method</th><th colspan="3" scope="colgroup">SuperMemory-VQA</th><th colspan="3" scope="colgroup">EgoLifeQA</th></tr>
+            <tr class="sub"><th scope="col">First-person</th><th scope="col">Third-person</th><th scope="col">Neutral</th><th scope="col">First-person</th><th scope="col">Third-person</th><th scope="col">Neutral</th></tr>
+          </thead>
+          <tbody>
+            <tr><th>EgoRAG</th><td>49.28</td><td>48.48</td><td>48.15</td><td>48.20</td><td>45.20</td><td>44.80</td></tr>
+            <tr class="ours"><th><span class="sc">MemLife</span></th><td>56.50</td><td>56.98</td><td>57.95</td><td>52.80</td><td>55.40</td><td>52.80</td></tr>
+            <tr class="ours"><th><span class="sc">MemLife</span> + <span class="sc">MemOpt</span></th><td class="best">60.35</td><td class="best">57.30</td><td class="best">59.55</td><td class="best">56.60</td><td class="best">56.80</td><td class="best">54.80</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="table-caption">Answer accuracy (%) under rewritten question phrasings. All methods use the same memories and the Qwen3.5-9B reader.</p>
+    </div>
+
+    <div class="prose">
+      <h3>Compact and fast</h3>
+      <p>Among training-free systems with a persistent memory store, <span class="sc">MemLife</span> has the smallest footprint, with nearly unchanged storage per video hour across the two benchmarks, and it also reads fastest. Its informative entries and targeted retrieval typically expose sufficient evidence within a few reader rounds.</p>
+    </div>
+    <div class="table-block prose">
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th class="left" rowspan="2" scope="col">Method</th><th colspan="2" scope="colgroup">Memory storage (MB/h)</th><th colspan="2" scope="colgroup">Reading time (s/question)</th></tr>
+            <tr class="sub"><th scope="col">SuperMemory-VQA</th><th scope="col">EgoLifeQA</th><th scope="col">SuperMemory-VQA</th><th scope="col">EgoLifeQA</th></tr>
+          </thead>
+          <tbody>
+            <tr><th>Video ReCap</th><td>3.86</td><td>3.66</td><td class="second">20.4</td><td>54.2</td></tr>
+            <tr><th>EgoRAG</th><td>4.98</td><td>5.49</td><td>33.2</td><td class="second">43.5</td></tr>
+            <tr><th>Video-RAG</th><td class="second">1.03</td><td class="second">3.44</td><td>60.9</td><td>76.9</td></tr>
+            <tr><th>VideoARM</th><td class="dim">–</td><td class="dim">–</td><td>47.5</td><td>110.4</td></tr>
+            <tr><th>EGAgent</th><td>21.50</td><td>22.20</td><td>200.3</td><td>230.7</td></tr>
+            <tr><th>WorldMM</th><td>2.09</td><td>3.88</td><td>44.7</td><td>57.1</td></tr>
+            <tr class="ours"><th><span class="sc">MemLife</span></th><td class="best">0.68</td><td class="best">0.67</td><td class="best">13.1</td><td class="best">20.7</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="table-caption">Storage and reading efficiency of training-free video memory systems. Storage is normalized by source-video duration, and reading time is averaged per question. Dashes indicate methods without a persistent memory store.</p>
+    </div>
+  </section>
+
+  <section class="container" id="bibtex">
+    <div class="prose">
+      <h2>BibTeX</h2>
+      <div class="bibtex">
+        <button class="copy-btn" type="button" data-copy="bibtex-entry">Copy</button>
+        <pre><code id="bibtex-entry">@article{xiong2026memlife,
+  title   = {MemLife: Curating and Reasoning over Long-Term Egocentric Video Memories},
+  author  = {Xiong, Guangzhi and Zhang, Xinyuan and Yang, Xiao and Yun, Hyokun and Zhang, Kai and Kuo, Shiun-Zu and Ha, Hyeonjeong and Chen, Xilun and Sun, Kai and Liang, Lucas and Dong, Guangqiang and Ahmed, Ejaz and Aly, Ahmed A and Kumar, Anuj and Hamid, Raffay and Zhang, Aidong and Dong, Xin Luna},
+  journal = {arXiv preprint arXiv:2609.40195},
+  year    = {2026}
+}</code></pre>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="container">
+    <div class="footer-text">
+      <span>Meta Reality Labs · University of Virginia · University of Illinois Urbana-Champaign</span>
+      <span class="legal"><a href="https://opensource.fb.com/legal/privacy/">Privacy</a> · <a href="https://opensource.fb.com/legal/terms/">Terms</a> · <a href="https://opensource.fb.com/legal/data-policy/">Data Policy</a> · <a href="https://opensource.fb.com/legal/cookie-policy/">Cookie Policy</a></span>
+    </div>
+    <img src="static/images/meta_logo.png" width="360" height="73" alt="Meta">
+  </div>
+</footer>
+
+<script src="static/js/main.js"></script>
+</body>
+</html>
